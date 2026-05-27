@@ -9,13 +9,37 @@ export default defineConfig(({ command }) => ({
   plugins: [
     tsConfigPaths(),
     tailwindcss(),
+    // Order matters: Cloudflare plugin first
+    command === "build" ? cloudflare({ viteEnvironment: { name: "ssr" } }) : null,
     tanstackStart({
       server: { entry: "server" },
+      // Enable better code splitting
+      autoCodeSplitting: true,
     }),
     react(),
-    command === "build" ? cloudflare() : null,
-  ],
+  ].filter(Boolean),
+
   resolve: {
     dedupe: ["@tanstack/react-router", "react", "react-dom"],
+  },
+
+  // Important for Cloudflare + TanStack
+  ssr: {
+    noExternal: [
+      "@tanstack/start-client-core",
+      "@tanstack/start-server-core",
+      "@tanstack/react-router",
+    ],
+  },
+
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          vendor: ["react", "react-dom"],
+          router: ["@tanstack/react-router"],
+        },
+      },
+    },
   },
 }));
